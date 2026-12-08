@@ -321,4 +321,9 @@ LABEL org.opencontainers.image.title="ARTEX" \
 VOLUME ["/app/data", "/app/keys"]
 EXPOSE 8787 8788
 ENTRYPOINT ["/app/start.sh"]
-CMD ["-addr", ":8787", "-proxy", ":8788"]
+# No -addr in CMD: the binary's default listen address is :$PORT when PORT is
+# set, and 127.0.0.1:8787 otherwise. PORT=8787 is baked in so the image keeps
+# its historical all-interfaces :8787 bind under plain Docker; platforms that
+# inject their own PORT (Vercel) override it, and the server listens there.
+ENV PORT=8787
+CMD ["-proxy", ":8788"]
