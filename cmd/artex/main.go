@@ -109,7 +109,7 @@ func flagWasSet(name string) bool {
 
 func run() int {
 	var (
-		addr    = flag.String("addr", "127.0.0.1:8787", "HTTP listen address")
+		addr    = flag.String("addr", defaultListenAddr(), "HTTP listen address (default 127.0.0.1:8787, or :$PORT when the PORT environment variable is set)")
 		dataDir = flag.String("data", filepath.Join(config.BaseDir(), "data"), "runtime data directory: traffic index, task files, transcripts (default: data/ next to the executable)")
 		proxy   = flag.String("proxy", "127.0.0.1:8788", "traffic recording proxy address (empty to disable)")
 		// Identity of every agent process (Bash, the shell, custom tools, MCP stdio).
@@ -343,6 +343,17 @@ func shutdownContext(signalCtx context.Context) (context.Context, context.Cancel
 		}
 	}()
 	return ctx, shutdown
+}
+
+// defaultListenAddr is the -addr flag's default. Container platforms (Vercel)
+// inject a PORT environment variable and forward traffic to it, so when PORT
+// is set the default listens on that port; otherwise it is the loopback
+// default. An explicitly passed -addr always wins over this default.
+func defaultListenAddr() string {
+	if port := strings.TrimSpace(os.Getenv("PORT")); port != "" {
+		return ":" + port
+		}
+	return "127.0.0.1:8787"
 }
 
 // envBool reads a boolean environment variable, or def when it is unset or not a
